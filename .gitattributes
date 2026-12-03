@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Language stats: count the app's JavaScript, not its one large stylesheet
+public/css/** linguist-detectable=false
