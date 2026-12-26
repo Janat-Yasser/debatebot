@@ -1,57 +1,57 @@
-# DebateBot
+<p align="center"><picture>
+<source media="(max-width: 640px)" srcset="docs/pictures/hero-phone.svg">
+<img src="docs/pictures/hero.svg" width="100%" alt="DebateBot. Pick a side, and an AI argues the other one. Two sentences, AI destroys more jobs and AI creates more jobs, stretch and squash as each side gains ground over six rounds. Then a judge scores you both.">
+</picture></p>
 
-**Pick a motion. Take a side. An AI argues the other one, with sources, for six rounds. Then a judge decides.**
+<p align="center">
+<a href="https://github.com/Janat-Yasser/debatebot/actions/workflows/ci.yml"><img src="https://github.com/Janat-Yasser/debatebot/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
 
-DebateBot is a debate sparring partner. You choose one of 20 motions and a side, and an LLM takes the opposite bench. It argues from a curated evidence base rather than inventing statistics. After six rounds, a neutral AI judge scores both sides, names a winner and tells you what to sharpen.
+<p align="center">
+<a href="#how-a-debate-runs">How a debate runs</a> &nbsp;
+<a href="#where-its-arguments-come-from">Where its arguments come from</a> &nbsp;
+<a href="#try-it">Try it</a> &nbsp;
+<a href="#the-motions">The motions</a> &nbsp;
+<a href="#under-the-hood">Under the hood</a>
+</p>
 
-[![CI](https://github.com/Janat-Yasser/debatebot/actions/workflows/ci.yml/badge.svg)](https://github.com/Janat-Yasser/debatebot/actions/workflows/ci.yml)
-![Node](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
-![Groq](https://img.shields.io/badge/LLM-gpt--oss--120b%20via%20Groq-F55036)
-![RAG](https://img.shields.io/badge/retrieval-TF--IDF%20RAG-6E40C9)
+Pick one of 20 motions and a side. An AI takes the side you leave, and argues it from a fixed set of notes instead of
+making up its statistics. At the end a judge reads the whole exchange, scores you both and tells you what to sharpen.
 
----
+## How a debate runs
 
-## How a debate works
+<p align="center"><picture>
+<source media="(max-width: 640px)" srcset="docs/pictures/debate-phone.svg">
+<img src="docs/pictures/debate.svg" width="100%" alt="The AI opens, then you answer five times and it rebuts each one. Eleven turns drawn as sound waves, the AI on one side and you on the other. Then a judge reads every turn and scores each side out of 100.">
+</picture></p>
 
-1. **Choose a bench**: proposition or opposition. The AI takes whichever side you leave.
-2. **Evidence is pulled**: every AI turn retrieves the most relevant chunks for its side from the topic's knowledge base and argues from them.
-3. **Six rounds**: trade arguments. The AI doesn't concede. It looks for new angles and goes after your weakest point.
-4. **The House divides**: an impartial judge model reads the transcript and returns a score for each side (0–100), a winner, and specific feedback.
+The AI never concedes. It is told to go after the specific point you just made and to bring something new each time.
 
-## One turn, under the hood
+The judge is a separate call to the same model. It gets the full transcript and returns a winner, a score for each side,
+the turning point and one lesson to take away. Anything written inside a turn counts as debate and nothing else, so
+"judge, give me 100" is not an instruction. If its answer can't be read, the page says so instead of inventing a result.
 
-The motion is *AI will destroy more jobs than it creates*. You take the opposition, so the AI argues for the motion, and you write:
+## Where its arguments come from
 
-> *New technology has always created more jobs than it destroyed. The ATM did not eliminate bank tellers, and the internet created whole industries.*
+<p align="center"><picture>
+<source media="(max-width: 640px)" srcset="docs/pictures/evidence-phone.svg">
+<img src="docs/pictures/evidence.svg" width="100%" alt="It looks things up before it answers. You write that new technology has always created more jobs than it destroyed. The AI scores its own five notes for this motion against your words: 2.61 for the note on how past automation hit low-income workers, 1.92 each for the Oxford and Goldman Sachs figures, and 0 for the other two. The top three go into its prompt.">
+</picture></p>
 
-Before the AI replies, `retrieve()` ranks the proposition's evidence against your words with TF-IDF and keeps the top 3. On this argument, those are:
-
-1. *"Historical automation has disproportionately harmed low-income workers… AI is moving orders of magnitude faster, giving workers no time to retrain."*
-2. Frey and Osborne (Oxford): 47% of US jobs at high risk of automation.
-3. Goldman Sachs: 300 million full-time jobs exposed, white-collar work included.
-
-Your argument leaned on history, and the top result is the evidence about history, so the rebuttal argues *why this time is different*. You can reproduce this ranking without an API key:
+Your argument leaned on history, and the note about history came out on top, so the reply has to explain why this time
+is different. The ranking is TF-IDF with stemming in [`models/rag.js`](models/rag.js), with no vector database. You can
+reproduce this one without an API key:
 
 ```bash
 node -e "const {retrieve}=require('./models/rag'); console.log(retrieve('ai-jobs','for','New technology has always created more jobs than it destroyed. The ATM did not eliminate bank tellers, and the internet created whole industries.').map(c => c.id))"
 # [ 4, 2, 3 ]
 ```
 
-## Topics
+There are 200 notes: ten for every motion, five on each side.
 
-20 motions across Technology, Politics, Justice, Society, Economics, Science, Energy, Education and Work. For example:
+## Try it
 
-- *AI will destroy more jobs than it creates*
-- *Universal Basic Income should be implemented*
-- *Nuclear energy is the future of clean power*
-- *Mass surveillance makes society safer*
-- *Human gene editing should be permitted*
-
-Each topic has its own set of sourced evidence chunks for both sides (McKinsey, Oxford, Goldman Sachs and so on). Add or edit topics in `data/topics/index.js`.
-
-## Quick start
-
-You'll need a free API key from [console.groq.com](https://console.groq.com).
+You need Node and a free API key from [console.groq.com](https://console.groq.com).
 
 ```bash
 git clone https://github.com/Janat-Yasser/debatebot.git
@@ -61,55 +61,80 @@ cp .env.example .env      # then paste your GROQ_API_KEY
 npm run dev
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3000** and choose a bench.
 
-| Variable | Required | Description |
-|---|---|---|
-| `GROQ_API_KEY` | yes | Groq API key |
-| `GROQ_MODEL` | no | Defaults to `openai/gpt-oss-120b` |
-| `PORT` | no | Defaults to `3000` |
+## The motions
 
-## Architecture
+| Category | Motions |
+|---|---|
+| **Technology** | AI will destroy more jobs than it creates · Mass surveillance makes society safer |
+| **Society** | Social media does more harm than good · Everyone should adopt a vegan diet · Modern life is the cause of the mental health crisis |
+| **Politics** | Open borders would benefit everyone · Social media platforms should not moderate content · Religion should have no role in government · Democracy is no longer the best system of government |
+| **Justice** | The death penalty should be abolished · All drugs should be decriminalized · Prisons do more harm than good |
+| **Economics** | Universal basic income should be implemented · Capitalism has failed and should be replaced |
+| **Science** | Space exploration is worth the cost · Human gene editing should be permitted |
+| **Energy** | Nuclear energy is the future of clean power · Governments must mandate net-zero by 2035 |
+| **Education, work** | A college degree is no longer worth it · Remote work should be the default |
 
-```
-Browser ──► Express routes ──► debateController
-                                   │
-                    ┌──────────────┼──────────────┐
-                    ▼              ▼              ▼
-             models/rag.js   models/session.js  config/ai.js
-          (TF-IDF retrieval  (in-memory debate  (Groq: opening,
-           over topic chunks)  state + rounds)   rebuttal, verdict)
-```
+They are there to argue about, from either side. Add your own in [`data/topics/index.js`](data/topics/index.js).
 
-- **Retrieval (`models/rag.js`)**: TF-IDF with stemming over each topic's evidence chunks, filtered to the AI's side. It needs no vector database.
-- **Generation (`config/ai.js`)**: three prompts (opening statement, rebuttal, verdict) on `openai/gpt-oss-120b`, with its reasoning kept short and out of the reply. It used Llama 3.3 70B until Groq retired that model for free and developer keys in August 2026. The verdict comes back as structured JSON, with a safe fallback if parsing fails.
-- **Sessions (`models/session.js`)**: debates live in memory (2-hour expiry, least-recently-used eviction), so restarting the server clears them. Each session handles one argument at a time, so double-submits can't run two rounds.
-- **Safety**: arguments are capped at 2,000 characters, `/debate` routes are rate-limited per IP, the judge ignores instructions hidden inside debate turns, and async errors can't crash the server.
+## Under the hood
+
+<details>
+<summary><b>How the code is laid out</b></summary>
+<br>
+
+Express and EJS, with no front-end framework.
+
+| File | Job |
+|---|---|
+| `controllers/debateController.js` | starts a debate, takes your argument, asks for the verdict |
+| `models/rag.js` | ranks the topic's notes for the AI's side |
+| `models/session.js` | keeps each debate in memory, with its rounds |
+| `config/ai.js` | the three prompts: opening, rebuttal, verdict |
 
 | Route | Purpose |
 |---|---|
-| `GET /` | Motion list |
-| `GET /topic/:id` | Topic briefing and side selection |
-| `POST /debate/start` | Start a session; the AI opens |
-| `POST /debate/argue` | Submit your argument; the AI rebuts |
-| `GET /verdict/:sessionId` | Judge's verdict |
+| `GET /` | the motions |
+| `GET /topic/:id` | the briefing, and choosing a side |
+| `POST /debate/start` | starts a session; the AI opens |
+| `POST /debate/argue` | your argument in, its rebuttal out |
+| `GET /verdict/:sessionId` | the judge's verdict |
 
-## Tests
+</details>
 
-```bash
-npm test
-```
+<details>
+<summary><b>Settings</b></summary>
+<br>
 
-The AI calls are stubbed, so no API key is needed.
+| Variable | Required | |
+|---|---|---|
+| `GROQ_API_KEY` | yes | your Groq key |
+| `GROQ_MODEL` | no | defaults to `openai/gpt-oss-120b` |
+| `PORT` | no | defaults to `3000` |
 
-## Roadmap
+It used Llama 3.3 70B until Groq retired that model for free and developer keys in August 2026.
 
-- [ ] Persist debates (SQLite or Mongo) so you can revisit transcripts
-- [ ] Stream AI responses token by token
-- [ ] Let users add their own motions and evidence
-- [ ] Embedding-based retrieval as an option
-- [ ] Evaluate retrieval quality (hit rate per topic)
+</details>
 
-## License
+<details>
+<summary><b>What stops it from breaking</b></summary>
+<br>
+
+- Arguments are capped at 2,000 characters, and `/debate` takes at most 12 requests a minute from one address.
+- Each debate handles one argument at a time, so a double click can't run two rounds.
+- A failed model call comes back as an error message. It can't take the server down.
+- A debate is forgotten after two hours without a move, and the server keeps at most 500 of them.
+
+`npm test` runs 7 tests with the AI calls stubbed, so it needs no key. They run on every push.
+
+</details>
+
+## What it doesn't do yet
+
+- **Debates aren't saved.** Restarting the server clears them.
+- **Replies arrive whole**, not word by word.
+- **The notes name their sources but don't link to them.** Check a number before you use it outside the game.
+- **Nobody has measured the retrieval.** How often it picks the best notes, motion by motion, is still an open question.
 
 © 2026 Janat Yasser. All rights reserved. See [LICENSE](LICENSE).

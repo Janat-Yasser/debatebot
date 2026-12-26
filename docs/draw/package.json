@@ -1,0 +1,14 @@
+{
+  "name": "readme-pictures",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "draw": "node draw.mjs"
+  },
+  "dependencies": {
+    "@fontsource/big-shoulders-display": "6.0.0",
+    "@fontsource/instrument-sans": "6.0.0",
+    "@fontsource/instrument-serif": "6.0.0",
+    "fontkit": "3.1.1"
+  }
+}
